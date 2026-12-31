@@ -11,11 +11,11 @@ withPage(async (page,base)=>{
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  assert.equal(await page.locator('.topic').count(),6)
  await page.evaluate(()=>{
-   if(bank.length!==60||topics.some((_,i)=>byTopic(i).length!==10)) throw Error('Bank size')
+   if(bank.length!==100||drills.length!==60||topics.some((_,i)=>byTopic(i).length<10)) throw Error('Bank size')
    for (const [id,b] of bank.entries()){
      if(new Set(b.slice(4,8)).size!==4||!b[8]||!b[9]||[...b[1]].some(s=>!sources[s])) throw Error('Bad record '+id)
    }
-   if(Object.keys(sources).some(k=>!bank.some(b=>b[1].includes(k)))) throw Error('Missing source')
+   if(Object.keys(sources).some(k=>!bank.some(b=>b[1].includes(k))&&!drills.some(d=>d.src.includes(k))&&k!=="S")) throw Error('Missing source')
    if([...document.querySelectorAll('svg')].some(s=>!s.children.length)) throw Error('Icon missing')
  })
  await shot('desktop')
@@ -45,7 +45,7 @@ withPage(async (page,base)=>{
  await page.locator('#search').fill('zzzzaa')
  assert(await by('set').isDisabled())
  await click('resetfilters')
- assert.equal(await page.locator('.qrow').count(),60)
+ assert.equal(await page.locator('.qrow').count(),100)
  await click('read:0')
  await page.waitForSelector('dialog .explain');await click('close')
  await route('oral/3');await click('speak');await click('reveal')
@@ -101,7 +101,7 @@ withPage(async (page,base)=>{
  const failures=[]
  for(const w of [320,375,430,640,768,991,1280]){
    await page.setViewportSize({width:w,height:900})
-   for(const tab of ['home','bank','review','quiz','jobs','resume','plan','oral','sources']){
+   for(const tab of ['home','bank','review','quiz','jobs','resume','plan','oral','code','code/13','code/47','guide','sources']){
      await route(tab)
      const over=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)
      if(over)failures.push([w,tab])

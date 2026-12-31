@@ -6,11 +6,11 @@ const btn=(act,txt,cls='btn',title='')=>`<button type="button" class="${cls}" da
 const ext=(url,label)=>`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${label} ${icon('ArrowUpRight',15)}</a>`
 const go=(url,title,cls='link')=>`<a class="${cls}" href="#${url}">${title}</a>`
 const tag=(text,c='blue')=>`<span class="tag ${c}">${text}</span>`
-const sel=(id,items,v='')=>`<select id="${id}" aria-label="${({track:'練習主題',company:'公司',limit:'題數',timer:'測驗時限',level:'難度',mode:'選題範圍',jfilter:'職缺類別'})[id]||'應徵進度'}">${items.map(([key,t])=>`<option value="${key}" ${key==v?'selected':''}>${t}</option>`).join('')}</select>`
+const sel=(id,items,v='')=>`<select id="${id}" aria-label="${({lang:'程式語言',difficulty:'手寫難度',firm:'公司考點',stage:'練習狀態',track:'練習主題',company:'公司',limit:'題數',timer:'測驗時限',level:'難度',mode:'選題範圍',jfilter:'職缺類別'})[id]||'應徵進度'}">${items.map(([key,t])=>`<option value="${key}" ${key==v?'selected':''}>${t}</option>`).join('')}</select>`
 const title=(t,s='',right='')=>`<div class="title row"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${right}</div>`
 const section=(t,link='')=>`<div class="row section"><h2>${t}</h2>${link}</div>`
 const blank=(t,s,to='bank',label='前往題庫')=>`<div class="box empty">${icon('BookOpenCheck',40)}<h3>${t}</h3><p>${s}</p>${go(to,label,'btn secondary')}</div>`
-const key='chipprep:v1', fresh=()=>({v:1,log:{},daily:{},notes:{},stars:[],done:[],checks:[],jobs:{},drafts:{},history:[],theme:'light',run:null})
+const key='chipprep:v1', fresh=()=>({v:1,log:{},daily:{},notes:{},work:{},stars:[],done:[],checks:[],jobs:{},drafts:{},history:[],theme:'light',run:null})
 let state=fresh(),safe=true
 try{state={...state,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{safe=false}
 let flash
@@ -23,7 +23,7 @@ const ids=bank.map((_,i)=>i), topicList=topics.map((t,i)=>[String(i),t[1]]), com
 const byTopic=i=>ids.filter(id=>bank[id][0]==i)
 const wrong=()=>ids.filter(i=>state.log[i]?.ok===false)
 const attempted=pool=>pool.filter(i=>state.log[i]).length
-const tabs=[['home','學習總覽','LayoutGrid'],['bank','面試題庫','BookOpen'],['quiz','模擬測驗','Timer'],['jobs','職缺探索','BriefcaseBusiness'],['resume','履歷工作室','FileUser']]
+const tabs=[['home','學習總覽','LayoutGrid'],['bank','面試題庫','BookOpen'],['code','手寫程式','CodeXml'],['quiz','模擬測驗','Timer'],['jobs','職缺探索','BriefcaseBusiness'],['resume','履歷工作室','FileUser']]
 const route=()=>location.hash.slice(1).split('/')[0]||'home',sub=()=>location.hash.split('/')[1]||''
 let ticker,pick=null,qfilter={},quizFilter={},jobFilter='',platform='104',showJobs=false
 function navigate(to){if(location.hash=='#'+to)render();else location.hash=to}
@@ -32,14 +32,15 @@ function chrome(){
  document.documentElement.dataset.theme=state.theme
  $('#header').innerHTML=`<div class="wrap top">${go('home','<img src="./logo.svg" width="37" height="37" alt="">Chip<span>Prep</span>','brand')}<nav>${tabs.map(([id,t,i])=>go(id,icon(i,18)+t,id==path||['run','oral'].includes(path)&&id=='quiz'?'active':'')).join('')}</nav><div class="tools">${go('review',icon('Bookmark',21)+'<span class="sr">收藏與複習</span>','ib '+(path==='review'?'active':''))}<i></i>${btn('theme',icon(state.theme==='dark'?'Sun':'Moon',20),'ib','切換明暗模式')}${btn('settings',icon('Settings',20),'ib','設定與資料備份')}</div></div>`
  $('#footer').innerHTML=`<div class="wrap row"><span>${icon('ShieldCheck',16)} ${safe?'學習紀錄只保存在此瀏覽器':'瀏覽器儲存空間不可用'}</span><div class="actions">${go('sources','資料來源') }${btn('settings','進度備份','link')}</div></div>`
- document.title=(tabs.find(a=>a[0]==path)?.[1]||({review:'收藏與複習',plan:'準備計畫',sources:'資料來源',run:'作答中',oral:'限時口說'})[path]||'半導體面試練習室')+' · ChipPrep'
+ document.title=(tabs.find(a=>a[0]==path)?.[1]||({review:'收藏與複習',plan:'準備計畫',sources:'資料來源',run:'作答中',oral:'限時口說',guide:'觀念更新'})[path]||'半導體面試練習室')+' · ChipPrep'
 }
 function render(){
  clearInterval(ticker);dlg.close();chrome()
  const r=route()
- main.innerHTML=( {home,oral:oralPage,bank:library,quiz:quizPage,run:runPage,review:library,plan:planPage,sources:sourcePage,jobs:jobsPage,resume:resumePage}[r]||home)()
+ main.innerHTML=( {home,code:workbench,guide:guidePage,oral:oralPage,bank:library,quiz:quizPage,run:runPage,review:library,plan:planPage,sources:sourcePage,jobs:jobsPage,resume:resumePage}[r]||home)()
  if(r==='bank'||r==='review')list()
  if(r==='quiz')previewQuiz()
+ if(r==='code')initBench()
  if(r==='resume')matchJD()
  window.scrollTo(0,0)
  main.focus({preventScroll:true})
@@ -48,7 +49,7 @@ function ring(p,inner){return `<div class="ring" style="--p:${p}%"><div>${inner}
 function progress(){
  const n=attempted(ids),p=Math.round(100*n/ids.length),logs=Object.values(state.log),total=logs.reduce((a,r)=>a+r.count,0)
  const right=logs.reduce((a,r)=>a+r.hits,0)
- return `<section>${section('學習進度',`<span class="flame">${icon('Flame',17)} 連續 ${streak()} 天</span>`)}
+ return `<section>${section('選擇題進度',`<span class="flame">${icon('Flame',17)} 連續 ${streak()} 天</span>`)}
  <div class="box progress"><div class="metrics">${ring(p,`<strong>${p}<small>%</small></strong><span>完成度</span>`)}
  <div class="stats"><div>已練習 <b>${n} <em>/ ${bank.length} 題</em></b></div><div>答對率 <b>${total?Math.round(100*right/total)+'%':'—'}</b></div>${go('review/wrong',`<span>待複習</span><b>${wrong().length} <em>題</em>${icon('ChevronRight',14)}</b>`,'')}</div></div>
  <div class="week"><div class="row"><b>近七天練習</b><small>${date(-6).getMonth()+1}/${date(-6).getDate()} – ${date().getMonth()+1}/${date().getDate()}</small></div>
@@ -64,11 +65,11 @@ function home(){
  let headline=ongoing&&r.ids.length===r.answers.length?'回顧本次練習':ongoing?`還有 <span>${r.ids.length-r.answers.length}</span> 題，繼續加油！`:done?'今日挑戰完成！':'今天，來練 <span>5</span> 題吧！'
  return `<section class="hero"><div class="heroArt"></div><div class="heroText">
  <div class="eyebrow">${icon('Zap',17)} ${ongoing?r.label:'每日挑戰'}<i></i><time>${d.getMonth()+1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}</time></div>
- <h1>${headline}</h1><p>${ongoing?'已儲存上次進度，從剛才的題目接著練習。':done?'回顧今天的錯題，或再挑戰一組不同的考點。':'精選韌體與 IC 驗證面試題，附解題思路與延伸追問。'}</p>
- <div class="actions">${btn(ongoing?'continue':'daily',icon('Play',17)+s,'btn primary play')}${go('quiz',icon('SlidersHorizontal',17)+'自訂測驗','btn secondary')}</div>
+ <h1>${headline}</h1><p>${ongoing?'已儲存上次進度，從剛才的題目接著練習。':done?'回顧今天的錯題，或再挑戰一組不同的考點。':'韌體與 IC 驗證面試練習 · '+bank.length+' 題選擇題，'+drills.length+' 題手寫實作。'}</p>
+ <div class="actions">${btn(ongoing?'continue':'daily',icon('Play',17)+s,'btn primary play')}${go('code',icon('CodeXml',19)+'手寫程式','btn secondary')}${go('quiz','自訂測驗','link customQuiz')}</div>
  </div></section>
- <div class="columns"><section>${section('主題練習',go('bank','全部題庫 '+icon('ArrowRight',16)))}<div class="grid topics">${topics.map(topicCard).join('')}</div></section>${progress()}</div>
- <div class="columns"><section>${section('面試經驗分享',go('sources','全部分享 '+icon('ArrowRight',16)))}<div class="box">${['t','d','r','p'].map(sourceRow).join('')}</div></section><section>${section('14 天準備計畫',go('plan','查看計畫 '+icon('ArrowRight',16)))}<div class="box miniPlan"><div class="row"><b>準備進度</b><small>${state.done.length} / 14 天</small></div><div class="bar"><i style="width:${state.done.length*100/14}%"></i></div>${tasks.map((t,i)=>i).filter(i=>!state.done.includes(i)).slice(0,4).map(i=>taskRow(i,true)).join('')||'<p>全部完成！投遞前記得再看一次履歷與錯題。</p>'}</div></section></div>`
+ <div class="columns"><section>${section('主題練習',go('bank','選擇題庫 '+icon('ArrowRight',16)))}<div class="grid topics">${topics.map(topicCard).join('')}</div></section>${progress()}</div>
+ <div class="columns"><section>${section('面試經驗分享',go('sources','全部分享 '+icon('ArrowRight',16)))}<div class="box">${['A','I','D','L'].map(sourceRow).join('')}</div></section><section>${section('14 天準備計畫',go('plan','查看計畫 '+icon('ArrowRight',16)))}<div class="box miniPlan"><div class="row"><b>準備進度</b><small>${state.done.length} / 14 天</small></div><div class="bar"><i style="width:${state.done.length*100/14}%"></i></div>${tasks.map((t,i)=>i).filter(i=>!state.done.includes(i)).slice(0,4).map(i=>taskRow(i,true)).join('')||'<p>全部完成！投遞前記得再看一次履歷與錯題。</p>'}</div></section></div>`
 }
 function taskRow(i,mini=false){
  const [t,s,url]=tasks[i],on=state.done.includes(i)
@@ -77,19 +78,19 @@ function taskRow(i,mini=false){
 function planPage(){return title('14 天準備計畫','每天完成一項任務，點選方框記錄進度。',tag('已完成 '+state.done.length+' / 14'))+`<div class="box">${tasks.map((_,i)=>taskRow(i)).join('')}</div>`}
 function sourceRow(k){
  const [name,role,dt,url,s]=sources[k]
- return `<div class="item report"><div><div class="actions">${tag(name,({聯發科:'amber',台積電:'rose',瑞昱:'blue',群聯:'teal',慧榮:'violet',聯詠:'sky'})[name])}<h3>${role}</h3><small>${dt}</small></div><p>${s}</p></div><div class="actions">${btn('from:'+k,'練習','link')}${ext(url,'原文')}</div></div>`
+ return `<div class="item report"><div><div class="actions">${tag(name,({聯發科:'amber',台積電:'rose',瑞昱:'blue',群聯:'teal',慧榮:'violet',聯詠:'sky'})[name])}<h3>${role}</h3><small>${dt}</small></div><p>${s}</p></div><div class="actions">${bank.some(b=>b[1].includes(k))?btn('from:'+k,'選擇題','link'):''}${drills.some(d=>d.src.includes(k))?go('code/s'+k,'手寫題'):''}${ext(url,'原文')}</div></div>`
 }
 function sourcePage(){return title('面試經驗分享','依公開分享整理，日期為發文時間。各部門流程不同，改寫題與延伸練習皆為自編，並非公司原題。')+
- `<div class="box">${Object.keys(sources).sort((a,b)=>sources[b][2].localeCompare(sources[a][2])).map(sourceRow).join('')}</div>${section('技術與履歷參考')}<div class="box pad stack">${[...refs,['104 職場力 · 履歷欄位','https://blog.104.com.tw/104-resume-conferences/'],['LinkedIn · Profile','https://business.linkedin.com/content/dam/lem/business/en/advertise/partners/resources/linkedin-become-a-power-creator.pdf']].map(a=>ext(a[1],a[0])).join('')}</div>`}
+ `<div class="box">${Object.keys(sources).sort((a,b)=>(parseFloat(sources[b][2])||0)-(parseFloat(sources[a][2])||0)).map(sourceRow).join('')}</div>${section('技術與履歷參考')}<div class="box pad stack">${[...refs,['104 職場力 · 履歷欄位','https://blog.104.com.tw/104-resume-conferences/'],['LinkedIn · Profile','https://business.linkedin.com/content/dam/lem/business/en/advertise/partners/resources/linkedin-become-a-power-creator.pdf']].map(a=>ext(a[1],a[0])).join('')}</div>`}
 function library(){
  let review=route()==='review',d=Object.hasOwn(sources,sub())||/^\d$/.test(sub())?sub():''
  qfilter={track:topics[d]?d:'',company:'',level:'',mode:review?(['wrong','notes'].includes(d)?d:'stars'):'all',source:sources[d]?d:'',search:''}
  return title(review?'收藏與複習':'面試題庫',review?'答錯的題目會自動加入待複習，重答正確後就會移除。':'公司標記代表公開分享提過的考點。每題皆為改寫或延伸練習。',btn('set',icon('Play',16)+'練習篩選結果','btn primary'))+
  `<div class="box filters"><label class="search">${icon('Search')}<input type="search" id="search" placeholder="搜尋題目、關鍵字或筆記" aria-label="搜尋題目"></label>
- ${sel('track',[['','所有主題'],...topicList],qfilter.track)}${sel('company',[['','所有公司'],...companies.map(n=>[n,n])])}
+ ${sel('track',[['','所有主題'],...topicList],qfilter.track)}${sel('company',[['','所有公司'],...companies.filter(n=>bank.some(b=>[...b[1]].some(k=>sources[k][0]===n))).map(n=>[n,n])])}
  ${sel('level',[['','所有難度'],['1','基礎'],['2','進階'],['3','挑戰']])}${btn('resetfilters',icon('RotateCcw',17),'ib','清除篩選')}</div>
  <div class="row modes"><div class="actions">${(review?[['stars','我的收藏'],['wrong','待複習'],['notes','我的筆記']]:[['all','全部'],['real','考點改寫'],['extra','延伸練習'],['new','未作答']]).map(([m,t])=>btn('mode:'+m,t,'tab '+(m===qfilter.mode?'current':''))).join('')}</div><span id="count"></span></div>
- ${qfilter.source?`<div class="notice">${sources[d][0]} · ${sources[d][1]} · ${sources[d][2]} ${go('bank','取消來源篩選')}</div>`:''}<div id="results"></div>`
+ ${!review?crossLinks():''}${qfilter.source?`<div class="notice">${sources[d][0]} · ${sources[d][1]} · ${sources[d][2]} ${go('bank','取消來源篩選')}</div>`:''}<div id="results"></div>`
 }
 function meta(id,topic=true){
  const [t,src,lv]=bank[id]
@@ -118,10 +119,10 @@ function quizPage(){
  ${r&&!r.end?`<div class="notice row">${r.label} 尚未完成 ${btn('continue','繼續作答','link')}</div>`:''}
  <h2>自訂測驗</h2><div class="formgrid">
  <label>練習主題${sel('track',[['','混合主題'],...topicList])}</label>
- <label>公司考點${sel('company',[['','所有公司與延伸題'],...companies.map(n=>[n,n])])}</label>
+ <label>公司考點${sel('company',[['','所有公司與延伸題'],...companies.filter(n=>bank.some(b=>[...b[1]].some(k=>sources[k][0]===n))).map(n=>[n,n])])}</label>
  <label>選題範圍${sel('mode',[['all','全部題目'],['new','未作答'],['stars','我的收藏'],['wrong','待複習'],['real','考點改寫']])}</label>
  <label>難度${sel('level',[['','不限難度'],['1','基礎'],['2','進階'],['3','挑戰']])}</label>
- <label>題數${sel('limit',[5,10,15,20,30,60].map(n=>[n,n+' 題']),10)}</label>
+ <label>題數${sel('limit',[5,10,15,20,30,60,bank.length].map(n=>[n,n+' 題']),10)}</label>
  <label>測驗時間${sel('timer',[[0,'不限時'],[5,'5 分鐘'],[10,'10 分鐘'],[20,'20 分鐘'],[30,'30 分鐘']],10)}</label></div>
  <div id="preview"></div>${btn('start',icon('Play',16)+'開始測驗','btn primary')}</div>
  <section class="box pad"><h2>最近紀錄</h2>${state.history.length?state.history.slice(0,8).map(h=>`<div class="row line"><div><b>${esc(h.name)}</b><p>${esc(h.day)}</p></div><strong>${h.hits} / ${h.total}</strong></div>`).join(''):'<p class="tip">完成一組測驗後，這裡會顯示最近八次的成績。</p>'}<hr>${go('review/wrong',icon('RotateCcw',16)+'複習錯題（'+wrong().length+'）')}</section></div>`
@@ -222,7 +223,7 @@ function modal(t,html){
 }
 function settings(){
  modal('設定與資料備份',`<p>進度保存在當前瀏覽器，換裝置前請先匯出。清除瀏覽資料或使用無痕模式可能遺失紀錄。</p>
- <div class="notice">備份包含作答統計、筆記、收藏、準備計畫、職缺狀態和檢查清單。請自行保管。履歷草稿、職缺原文與進行中的測驗不會匯出。</div>
+ <div class="notice">備份包含手寫程式草稿與自評、作答統計、筆記、收藏、準備計畫、職缺狀態和檢查清單。請自行保管。履歷草稿、職缺原文與進行中的測驗不會匯出。</div>
  <div class="actions">${btn('export',icon('Download',17)+'匯出進度','btn primary')}${btn('import',icon('Upload',17)+'匯入進度','btn secondary')}<input type="file" id="backup" hidden accept=".json,application/json"></div>
  <hr><div class="row">顯示模式 ${btn('theme',state.theme==='dark'?'切換為淺色':'切換為深色','link')}</div>
  <div class="row">資料來源與技術參考 ${go('sources','查看來源')}</div><hr>${btn('erase','清除本機所有資料','link danger')}`)
@@ -240,7 +241,9 @@ function readBackup(x){
  !rec(x.daily,(k,v)=>dateOK(k)&&isNum(v.count))||!rec(x.jobs,(k,v)=>jobs.some((_,i)=>k===String(i))&&isNum(v,5))||
  !Array.isArray(x.history)||x.history.length>20||!x.history.every(h=>dateOK(h.day)&&typeof h.name==='string'&&isNum(h.total,bank.length)&&isNum(h.hits,h.total)))throw Error()
  const {log,daily,notes,stars,done,checks:marked,jobs:statuses,history}=x
- return {log,daily,notes,stars,done,checks:marked,jobs:statuses,history}
+ const work=x.work??{}
+ if(!rec(work,(k,v)=>drills.some(d=>String(d.id)===k)&&v&&typeof v.code==='string'&&v.code.length<=10000&&[0,1,2].includes(v.grade)))throw Error()
+ return {log,daily,notes,stars,done,checks:marked,jobs:statuses,history,work}
 }
 function toggle(a,i){if(a.includes(i))a.splice(a.indexOf(i),1);else a.push(i);save()}
 function updateQuery(){for(let k of ['track','company','level','search'])qfilter[k]=$('#'+k).value;list()}
@@ -263,13 +266,13 @@ document.addEventListener('change',async e=>{
  }else if(el.id==='backup'){
   try{
    const file=el.files[0];if(!file)return
-   if(file.size>3000000)throw Error()
+   if(file.size>6000000)throw Error()
    let data=readBackup(JSON.parse(await file.text()))
    confirmAction('匯入進度？','將覆蓋此瀏覽器的練習、筆記與職缺進度，並關閉當前測驗。履歷草稿會保留。',()=>{Object.assign(state,data,{run:null});save();navigate('home');toast('匯入成功')})
   }catch{toast('無法讀取，請選擇 ChipPrep 匯出的 JSON 檔案。')}
  }else if(el.dataset.check!=null)toggle(state.checks,+el.dataset.check)
  else if(el.id.startsWith('status')){state.jobs[el.id.slice(6)]=+el.value;save();if(showJobs&&!+el.value)render();toast('已更新職缺進度')}
- else if(el.tagName==='SELECT'){if(route()==='quiz')previewQuiz();else updateQuery()}
+ else if(el.tagName==='SELECT'){if(route()==='quiz')previewQuiz();else if(['bank','review'].includes(route()))updateQuery()}
 })
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]'),link=e.target.closest('a[href^="#"]')

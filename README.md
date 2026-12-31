@@ -8,3 +8,10 @@ GitHub Pages 從 main 分支的 docs 目錄提供靜態網站，不需要應用�
 - 設定中的進度備份包含筆記，排除履歷和正在作答的測驗。履歷工作室另有私人 JSON 匯出，請勿將備份提交到公開儲存庫。
 - 更動題庫時請保留既有題目索引，以免影響舊版進度。
 - 使用 Node.js、Playwright 和 Chrome 執行 `node tests/check.cjs` 可在本機執行瀏覽器測試。加入網址參數可驗證已部署的網站。圖示來自 Lucide，授權收錄於 docs/lucide.txt。
+## 手寫實作與檢查
+
+- 選擇題原先的 60 個索引保持不變。新增 40 題，另設 60 題手寫練習，兩者分開計算。手寫區支援篩選列印、草稿、下載含案例的程式及自評。所有進度備份會包含手寫草稿，請自行保管。
+- 手寫題的規格、測資與解法由本專案撰寫。來源欄分開標示分享提及的題型和依較廣主題延伸的題目。分享文章不能證明現在仍考相同的題目。
+- 觀念檢查頁只在當前頁面用關鍵字尋找對應主題。貼上的筆記不會寫入瀏覽器儲存空間或上傳。
+- 執行 node tests/solutions.cjs 可產生 tmp/solutions.c、tmp/solutions.py、tmp/solutions.sv。以 C11 編譯並執行第一份，使用 Python 3 執行第二份。安裝 pyslang 後執行 python tests/svcheck.py 可做 SystemVerilog 語法和語意檢查，不含波形模擬。
+- 執行 node tests/bench.cjs 可檢查手寫練習流程，也接受指定網站網址為參數。執行 node tests/paper.cjs 會產生含解答連結的 60 頁練習紙。
