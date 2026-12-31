@@ -1,0 +1,8 @@
+/*
+!/.gitignore
+!/docs/
+!/README.md
+!/tests/
+!/.nojekyll
+tests/*.png
+tests/*.json
