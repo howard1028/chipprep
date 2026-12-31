@@ -32,16 +32,17 @@ function chrome(){
  document.documentElement.dataset.theme=state.theme
  $('#header').innerHTML=`<div class="wrap top">${go('home','<img src="./logo.svg" width="37" height="37" alt="">Chip<span>Prep</span>','brand')}<nav>${tabs.map(([id,t,i])=>go(id,icon(i,18)+t,id==path||['run','oral'].includes(path)&&id=='quiz'?'active':'')).join('')}</nav><div class="tools">${go('review',icon('Bookmark',21)+'<span class="sr">收藏與複習</span>','ib '+(path==='review'?'active':''))}<i></i>${btn('theme',icon(state.theme==='dark'?'Sun':'Moon',20),'ib','切換明暗模式')}${btn('settings',icon('Settings',20),'ib','設定與資料備份')}</div></div>`
  $('#footer').innerHTML=`<div class="wrap row"><span>${icon('ShieldCheck',16)} ${safe?'學習紀錄只保存在此瀏覽器':'瀏覽器儲存空間不可用'}</span><div class="actions">${go('sources','資料來源') }${btn('settings','進度備份','link')}</div></div>`
- document.title=(tabs.find(a=>a[0]==path)?.[1]||({review:'收藏與複習',plan:'準備計畫',sources:'資料來源',run:'作答中',oral:'限時口說',guide:'觀念更新'})[path]||'半導體面試練習室')+' · ChipPrep'
+ document.title=(tabs.find(a=>a[0]==path)?.[1]||({...trackTitles,review:'收藏與複習',plan:'準備計畫',sources:'資料來源',run:'作答中',oral:'限時口說',guide:'觀念更新'})[path]||'半導體面試練習室')+' · ChipPrep'
 }
 function render(){
  clearInterval(ticker);dlg.close();chrome()
  const r=route()
- main.innerHTML=( {home,code:workbench,guide:guidePage,oral:oralPage,bank:library,quiz:quizPage,run:runPage,review:library,plan:planPage,sources:sourcePage,jobs:jobsPage,resume:resumePage}[r]||home)()
+ main.innerHTML=( {home,classic:classicPage,ssd:ssdPage,debug:debugPage,mock:mockPage,interview:interviewPage,code:workbench,guide:guidePage,oral:oralPage,bank:library,quiz:quizPage,run:runPage,review:library,plan:planPage,sources:sourcePage,jobs:jobsPage,resume:resumePage}[r]||home)()
  if(r==='bank'||r==='review')list()
  if(r==='quiz')previewQuiz()
  if(r==='code')initBench()
  if(r==='resume')matchJD()
+ if(r==='interview')interviewPrompts()
  window.scrollTo(0,0)
  main.focus({preventScroll:true})
 }
@@ -68,6 +69,7 @@ function home(){
  <h1>${headline}</h1><p>${ongoing?'已儲存上次進度，從剛才的題目接著練習。':done?'回顧今天的錯題，或再挑戰一組不同的考點。':'韌體與 IC 驗證面試練習 · '+bank.length+' 題選擇題，'+drills.length+' 題手寫實作。'}</p>
  <div class="actions">${btn(ongoing?'continue':'daily',icon('Play',17)+s,'btn primary play')}${go('code',icon('CodeXml',19)+'手寫程式','btn secondary')}${go('quiz','自訂測驗','link customQuiz')}</div>
  </div></section>
+ ${trackBar(true)}
  <div class="columns"><section>${section('主題練習',go('bank','選擇題庫 '+icon('ArrowRight',16)))}<div class="grid topics">${topics.map(topicCard).join('')}</div></section>${progress()}</div>
  <div class="columns"><section>${section('面試經驗分享',go('sources','全部分享 '+icon('ArrowRight',16)))}<div class="box">${['A','I','D','L'].map(sourceRow).join('')}</div></section><section>${section('14 天準備計畫',go('plan','查看計畫 '+icon('ArrowRight',16)))}<div class="box miniPlan"><div class="row"><b>準備進度</b><small>${state.done.length} / 14 天</small></div><div class="bar"><i style="width:${state.done.length*100/14}%"></i></div>${tasks.map((t,i)=>i).filter(i=>!state.done.includes(i)).slice(0,4).map(i=>taskRow(i,true)).join('')||'<p>全部完成！投遞前記得再看一次履歷與錯題。</p>'}</div></section></div>`
 }
@@ -115,7 +117,8 @@ function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(
 function quizPage(){
  const r=state.run
  return title('模擬測驗','自由搭配主題與公司，每題提交後可看詳解。計時模式會在倒數結束時結算。',go('oral',icon('MessagesSquare')+'90 秒口說練習','btn secondary'))+
- `<div class="columns tight"><div class="box pad stack">
+ `${trackBar()}
+ <div class="columns tight"><div class="box pad stack">
  ${r&&!r.end?`<div class="notice row">${r.label} 尚未完成 ${btn('continue','繼續作答','link')}</div>`:''}
  <h2>自訂測驗</h2><div class="formgrid">
  <label>練習主題${sel('track',[['','混合主題'],...topicList])}</label>
@@ -166,7 +169,7 @@ function submit(){
 }
 function explain(i){
  let [,src,,,,,,,why,follow,ref,code]=bank[i]
- return `<div class="explain" id="explain"><h3>${icon('Lightbulb')}解題思路</h3><p>${esc(why)}</p>${code?`<pre><code>${esc(code)}</code></pre>`:''}<h3>${icon('MessagesSquare')}延伸追問</h3><p>${esc(follow)}</p><div class="actions">${[...src].map(k=>ext(sources[k][3],sources[k][0]+' '+sources[k][2]+' 分享')).join('')}${refs[ref]?ext(refs[ref][1],refs[ref][0]):''}</div>
+ return `<div class="explain" id="explain"><h3>${icon('Lightbulb')}解題思路</h3><p>${esc(why)}</p>${code?`<pre><code>${esc(code)}</code></pre>`:''}<h3>${icon('MessagesSquare')}延伸追問</h3><p>${esc(follow)}</p>${relatedLab(i)}<div class="actions">${[...src].map(k=>ext(sources[k][3],sources[k][0]+' '+sources[k][2]+' 分享')).join('')}${refs[ref]?ext(refs[ref][1],refs[ref][0]):''}</div>
  <label>我的筆記<textarea data-note="${i}" rows="2" maxlength="5000" placeholder="寫下容易混淆的地方，會自動保存在這台裝置。">${esc(state.notes[i])}</textarea></label></div>`
 }
 function clockText(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -177,7 +180,7 @@ function runPage(){
  if(r.end){
   let missed=pool.filter((id,j)=>answers[j]!==0),n=pool.length-missed.length
   return `<div class="narrow"><div class="box pad stack center">${ring(Math.round(n*100/pool.length),`<strong>${n}/${pool.length}</strong><span>答對題數</span>`)}<h1>${answers.length===pool.length?'練習完成！':'測驗已結束'}</h1><p>${label} · 用時 ${clockText(Math.min(r.end,deadline||Infinity)-r.start)} · 未答 ${pool.length-answers.length} 題</p><div class="actions">${missed.length?btn('retry','重練錯題與未答題','btn primary'):go('quiz','再練一組','btn primary')}${go(r.back==='run'?'home':r.back,'返回','btn secondary')}</div></div>
-  ${section('逐題回顧')}${pool.map((id,j)=>`<details class="box"><summary>${tag(j>=answers.length?'未答':answers[j]===0?'正確':'答錯',answers[j]===0?'teal':'rose')} ${esc(bank[id][3])}</summary><div class="pad">${star(id)}${answers[j]>0?`<p>你的答案　${esc(bank[id][4+answers[j]])}</p>`:''}<p>正確答案　${esc(bank[id][4])}</p>${explain(id)}</div></details>`).join('')}</div>`
+  ${postExam(r)}${section('逐題回顧')}${pool.map((id,j)=>`<details class="box"><summary>${tag(j>=answers.length?'未答':answers[j]===0?'正確':'答錯',answers[j]===0?'teal':'rose')} ${esc(bank[id][3])}</summary><div class="pad">${star(id)}${answers[j]>0?`<p>你的答案　${esc(bank[id][4+answers[j]])}</p>`:''}<p>正確答案　${esc(bank[id][4])}</p>${explain(id)}</div></details>`).join('')}</div>`
  }
  if(deadline)ticker=setInterval(()=>{
   const remaining=deadline-Date.now()
@@ -204,6 +207,7 @@ function resumePage(){
  ${templates.map(([p,t,h],i)=>p!==platform?'':`<div><div class="row"><label for="draft${i}">${t}</label><div class="actions">${btn('example:'+i,'載入範例','link')}${btn('copy:'+i,icon('Copy',14)+'複製','link')}</div></div><textarea id="draft${i}" data-draft="${i}" maxlength="12000" rows="${i%4===0?2:5}" placeholder="${esc(h)}">${esc(state.drafts[i])}</textarea></div>`).join('')}
  <div class="row">${ext(platform==='104'?'https://pda.104.com.tw/':'https://www.linkedin.com/in/me/','前往 '+platform)}${btn('clearDraft','清除此版本','link danger')}</div></div>
  <div class="stack"><section class="box pad stack"><h2>職缺關鍵字比對</h2><label>貼上職缺說明<textarea id="jd" rows="6" maxlength="25000" placeholder="例如：熟悉 C、Python，有 SSD 韌體測試經驗。">${esc(state.drafts.jd)}</textarea></label><div id="match"></div><small>只比對預設詞庫中的字詞。請只加入能用實例說明的技能，結果無法預測錄取率。</small></section>
+ ${go('interview/'+platform,icon('MessagesSquare')+'從 '+platform+' 草稿練習面試追問','btn secondary')}
  <section class="box pad stack"><h2>投遞前檢查</h2>${checks.map((s,i)=>`<label class="check"><input type="checkbox" data-check="${i}" ${state.checks.includes(i)?'checked':''}>${s}</label>`).join('')}</section></div></div>`
 }
 const vocab=['C','C++','Python','Shell','CPU','AI Agent','Patch','Regression|回歸測試','Linux','Git','GitLab','SSD','NAND','NVMe','SATA','FTL','PCIe','RTOS','FreeRTOS','DMA','UART','SPI','I2C|I²C','SoC','FPGA','MCU','UVM','AXI','AMBA','SystemVerilog|System Verilog','Verilog','SVA','CDC','RTL','DRAM','DDR','CI/CD','API','Jenkins','VBA','Bash','Tcl','Perl','Firmware|韌體|FW','Embedded|嵌入式','Driver|驅動程式','Debug|除錯|debugging','Validation|驗證','Verification','Test|測試|Testing','Coverage|覆蓋率','Automation|自動化','Bring-up|bring up','Error injection|錯誤注入','NPI']

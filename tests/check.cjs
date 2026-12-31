@@ -11,7 +11,7 @@ withPage(async (page,base)=>{
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  assert.equal(await page.locator('.topic').count(),6)
  await page.evaluate(()=>{
-   if(bank.length!==100||drills.length!==60||topics.some((_,i)=>byTopic(i).length<10)) throw Error('Bank size')
+   if(bank.length!==154||drills.length!==80||topics.some((_,i)=>byTopic(i).length<10)) throw Error('Bank size')
    for (const [id,b] of bank.entries()){
      if(new Set(b.slice(4,8)).size!==4||!b[8]||!b[9]||[...b[1]].some(s=>!sources[s])) throw Error('Bad record '+id)
    }
@@ -45,7 +45,7 @@ withPage(async (page,base)=>{
  await page.locator('#search').fill('zzzzaa')
  assert(await by('set').isDisabled())
  await click('resetfilters')
- assert.equal(await page.locator('.qrow').count(),100)
+ assert.equal(await page.locator('.qrow').count(),154)
  await click('read:0')
  await page.waitForSelector('dialog .explain');await click('close')
  await route('oral/3');await click('speak');await click('reveal')

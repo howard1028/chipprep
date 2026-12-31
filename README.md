@@ -10,8 +10,14 @@ GitHub Pages 從 main 分支的 docs 目錄提供靜態網站，不需要應用�
 - 使用 Node.js、Playwright 和 Chrome 執行 `node tests/check.cjs` 可在本機執行瀏覽器測試。加入網址參數可驗證已部署的網站。圖示來自 Lucide，授權收錄於 docs/lucide.txt。
 ## 手寫實作與檢查
 
-- 選擇題原先的 60 個索引保持不變。新增 40 題，另設 60 題手寫練習，兩者分開計算。手寫區支援篩選列印、草稿、下載含案例的程式及自評。所有進度備份會包含手寫草稿，請自行保管。
+- 154 題選擇題及 80 題手寫練習分開計算。原先 100 題選擇題及 60 題手寫練習的索引保持不變。手寫區支援篩選列印、草稿、下載含案例的程式及自評。所有進度備份會包含手寫草稿，請自行保管。
 - 手寫題的規格、測資與解法由本專案撰寫。來源欄分開標示分享提及的題型和依較廣主題延伸的題目。分享文章不能證明現在仍考相同的題目。
 - 觀念檢查頁只在當前頁面用關鍵字尋找對應主題。貼上的筆記不會寫入瀏覽器儲存空間或上傳。
-- 執行 node tests/solutions.cjs 可產生 tmp/solutions.c、tmp/solutions.py、tmp/solutions.sv。以 C11 編譯並執行第一份，使用 Python 3 執行第二份。安裝 pyslang 後執行 python tests/svcheck.py 可做 SystemVerilog 語法和語意檢查，不含波形模擬。
-- 執行 node tests/bench.cjs 可檢查手寫練習流程，也接受指定網站網址為參數。執行 node tests/paper.cjs 會產生含解答連結的 60 頁練習紙。
+- 執行 node tests/solutions.cjs 可產生 tmp/solutions.c、tmp/alternate.c、tmp/solutions.py、tmp/solutions.sv。兩份 C11 測試使用相同案例，第二份替換新增 20 題的解法。使用 Python 3 執行 tmp/solutions.py。安裝 pyslang 後執行 python tests/svcheck.py 可做 SystemVerilog 語法和語意檢查，不含波形模擬。
+- 執行 node tests/bench.cjs 可檢查手寫練習流程，也接受指定網站網址為參數。執行 node tests/paper.cjs 會產生含解答連結的 80 頁練習紙。
+
+## 專區
+
+- #classic 整理 0x10 的 16 個經典考點，#ssd 按七章整理 50 題及 NVMe 讀取流程。這些題目都收錄在選擇題庫內。#code/classic、#code/board、#code/bugs 分別是延伸實作、SSD 白板題、程式改錯題。
+- #mock 提供八組公司職務練習，第一關限時 15 分鐘，後兩關為手寫及口說自評。#debug 提供八個除錯情境，#interview 從本機履歷或臨時貼上的經歷挑選追問，不上傳內容。臨時文字離開頁面後不保留。
+- 執行 node tests/tracks.cjs 會檢查專區的進度、錯題、時間到結算、履歷比對、替代解法下載、離線與手機介面，也可傳入部署後的網址。

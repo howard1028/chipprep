@@ -19,7 +19,7 @@ withPage(async (p,base)=>{
  await goto('code')
  await p.waitForSelector('.drill')
  await p.screenshot({path:'tmp/bench.png'})
- assert.equal(await p.locator('.drill').count(),60)
+ assert.equal(await p.locator('.drill').count(),80)
  await act('lang:SV')
  assert.equal(await p.locator('.drill').count(),16)
  await p.selectOption('#firm','聯發科')
@@ -57,7 +57,7 @@ withPage(async (p,base)=>{
  await goto('code/sA')
  assert((await p.locator('.drill').count())>=2)
  await goto('sources')
- assert.equal(await p.locator('.report').count(),33)
+ assert.equal(await p.locator('.report').count(),35)
  const bad=await p.evaluate(()=>{
    const failures=[]
    for (const d of drills){
@@ -79,7 +79,9 @@ withPage(async (p,base)=>{
  await p.fill('#oldNotes','volatile / linked list / CDC')
  assert(await p.locator('.guide:visible').count()>=3)
  await p.locator('#clearNote').click()
- assert.equal(await p.locator('.guide:visible').count(),14)
+ assert.equal(await p.locator('.guide:visible').count(),20)
+ await p.fill('#oldNotes','NVMe / FTL / ECC / WAF')
+ assert.equal(await p.locator('.guide:visible').count(),5)
  await p.locator('#noteFile').setInputFiles({name:'topic.md',mimeType:'text/markdown',buffer:Buffer.from('uniqueLocal123MAX(i++,0)')})
  await p.waitForFunction(()=>document.querySelector('#oldNotes').value.startsWith('uniqueLocal'))
  assert.equal(await p.locator('.guide:visible').count(),1)

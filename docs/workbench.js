@@ -3,14 +3,14 @@ const langTitle={C:'C',SV:'SystemVerilog',Python:'Python'}
 const labIcon={C:'Braces',SV:'Activity',Python:'Terminal'}
 const matchedTopics=new Set([0,1,2,5,7,9,11,12,13,14,15,16,17,18,19,20,21,22,23,24,36,37,39,44,53,54])
 const stages=['未自評','待重寫','已掌握']
-const emptyFilters=()=>({lang:'',difficulty:'',firm:'',stage:'',text:'',source:''})
+const emptyFilters=()=>({group:'',lang:'',difficulty:'',firm:'',stage:'',text:'',source:''})
 let opts=emptyFilters(),sequence=[],lastCode=0,deadlineCode=0
 try {
  const f=JSON.parse(sessionStorage.getItem('chipprep:filters'))
  if(f&&Object.keys(opts).every(k=>typeof f[k]==='string')&&(!f.source||Object.hasOwn(sources,f.source)))opts=f
 }catch{}
 function crossLinks(){
- return `<div class="row cross">${go('code',icon('CodeXml')+'手寫實作 · '+drills.length+' 題') }${go('guide',icon('BookOpenText',16)+'常見舊解法檢查')}</div>`
+ return `<div class="row cross">${go('classic','0x10 專區')}${go('ssd','SSD 專區')}${go('code',icon('CodeXml')+'手寫實作 · '+drills.length+' 題') }${go('guide',icon('BookOpenText',16)+'常見舊解法檢查')}</div>`
 }
 function labBtn(key,text,cls='btn secondary'){return `<button class="${cls}" type="button" data-lab="${key}">${text}</button>`}
 function companyNames(src){return [...new Set([...src].map(k=>sources[k][0]))].join('、')}
@@ -20,7 +20,7 @@ function codeMeta(d){
 }
 function codeFilter(d){
  const w=state.work[d.id]
- return (!opts.lang||d.lang===opts.lang)&&(!opts.difficulty||d.level==opts.difficulty)&&(!opts.firm||[...d.src].some(k=>sources[k][0]===opts.firm))&&(!opts.source||d.src.includes(opts.source))&&(!opts.stage||(opts.stage==='draft'?!!w?.code:opts.stage==='new'?!w?.code&&!w?.grade:w?.grade==opts.stage))&&
+ return (!opts.group||d.group===opts.group)&&(!opts.lang||d.lang===opts.lang)&&(!opts.difficulty||d.level==opts.difficulty)&&(!opts.firm||[...d.src].some(k=>sources[k][0]===opts.firm))&&(!opts.source||d.src.includes(opts.source))&&(!opts.stage||(opts.stage==='draft'?!!w?.code:opts.stage==='new'?!w?.code&&!w?.grade:w?.grade==opts.stage))&&
  (!opts.text||[d.name,d.prompt,d.example,companyNames(d.src),d.code,d.why,d.alt,langTitle[d.lang]].join(' ').toLowerCase().includes(opts.text.toLowerCase().trim()))
 }
 function listDrills(){
@@ -38,7 +38,8 @@ function workbench(){
    if(!sequence.length)sequence=drills.filter(codeFilter).map(d=>d.id)
    return exercise(drills[+arg])
  }
- if(/^s[A-Za-z]$/.test(arg)&&sources[arg[1]])opts={...emptyFilters(),source:arg[1]}
+ if(['classic','board','bugs'].includes(arg))opts={...emptyFilters(),group:arg}
+ else if(/^s[A-Za-z]$/.test(arg)&&sources[arg[1]])opts={...emptyFilters(),source:arg[1]}
  else if(arg!=='list')opts=emptyFilters()
  const counts=drills.filter(d=>state.work[d.id]?.grade===2).length
  return title('手寫程式',`${drills.length} 題實作 · 已掌握 ${counts} 題。先獨立寫，再對照解法、邊界測試和取捨。`,`<div class="actions">${labBtn('print',icon('FileText',17)+'列印練習紙')}${labBtn('random',icon('RefreshCw',17)+'隨機一題','btn primary')}</div>`)+
@@ -46,6 +47,7 @@ function workbench(){
  let a=drills.filter(d=>d.lang===lang)
  return labBtn('lang:'+lang,`<span class="tile">${icon(i===2?'SquareTerminal':labIcon[lang],23)}</span><div><b>${t}</b><small>${['位元、指標、串列','RTL、SVA、驗證環境','自動化、演算法'][i]}</small></div><strong>${a.length}</strong>`,'box path '+['blue','violet','teal'][i]+(opts.lang===lang?' selected':''))
  }).join('')}</div>
+ <div class="actions labGroups">${[['','所有手寫題'],['classic','0x10 實作'],['board','SSD 白板設計'],['bugs','看程式找 Bug']].map(([g,n])=>go('code'+(g?'/'+g:''),n,'tab '+(opts.group===g?'current':''))).join('')}${go('debug','韌體除錯情境 '+icon('ArrowRight',15))}</div>
  <div class="box filters labFilters"><label class="search">${icon('Search')}<input id="labQuery" type="search" placeholder="搜尋佇列、CDC、bit…" aria-label="搜尋手寫題" value="${esc(opts.text)}"></label>
  ${sel('lang',[['','所有語言'],...Object.entries(langTitle)],opts.lang)}${sel('firm',[['','所有公司'],...companies.filter(n=>drills.some(d=>[...d.src].some(k=>sources[k][0]===n))).map(c=>[c,c])],opts.firm)}${sel('difficulty',[['','所有難度'],['1','基礎'],['2','進階'],['3','挑戰']],opts.difficulty)}
  ${sel('stage',[['','所有進度'],['new','未練習'],['draft','有草稿'],['1','待重寫'],['2','已掌握']],opts.stage)}
@@ -65,10 +67,10 @@ function startText(d){
  const head=code.slice(0,code.indexOf(';')+1)
  return head+'\n  // TODO\nend'+head.split(' ')[0]
 }
-function downloadCode(d,answer){
- const body=answer?d.code:($('#editor').value||startText(d))
- const text=d.lang==='C'?cHeader+'\n\n'+body+'\n\nint main(void) {\n    '+d.test+'\n    return 0;\n}':d.lang==='Python'?body+'\n\n'+d.test:body
- download('practice-'+(d.id+1)+(answer?'-answer':'-draft')+'.'+({C:'c',SV:'sv',Python:'py'})[d.lang],text+'\n')
+function downloadCode(d,answer,other=false){
+ const body=other?d.other:answer?d.code:($('#editor').value||startText(d))
+ const text=d.lang==='C'?cFile(d,body):d.lang==='Python'?body+'\n\n'+d.test:body
+ download('practice-'+(d.id+1)+(other?'-alternative':answer?'-answer':'-draft')+'.'+({C:'c',SV:'sv',Python:'py'})[d.lang],text+'\n')
 }
 function exercise(d){
  if(!sequence.includes(d.id))sequence=drills.map(x=>x.id)
@@ -77,6 +79,8 @@ function exercise(d){
  const defs=d.lang==='C'?cHeader.split('\n').slice(5).filter(s=>{const t=s.split(' ').at(-1).slice(0,-1);return new RegExp('\\b'+t+'\\b').test(d.code)||(t==='Node'&&d.code.includes('Queue *'))}).join('\n'):''
  return `<div class="row session">${go('code/list',icon('ArrowLeft',16)+'手寫題庫')}<small>第 ${d.id+1} 題 / ${drills.length}</small>${sequence.length>1?go('code/'+next,'下一題 '+icon('ArrowRight',16)):go('code','所有題目')}</div>
  <div class="workgrid"><article class="box pad stack problem">${codeMeta(d)}<h2>${esc(d.name)}</h2><p>${esc(d.prompt)}</p>
+ ${d.group?go(d.group==='board'?'ssd':d.group==='classic'?'classic':'debug',icon('ArrowLeft',15)+({board:'SSD 專區',classic:'0x10 專區',bugs:'韌體除錯'})[d.group]):''}
+ ${d.broken?`<div><h3>待修正的程式</h3><pre>${esc(d.broken)}</pre></div>`:''}
  ${defs?`<pre>${esc(defs)}</pre>`:''}<div class="notice"><b>範例與邊界</b><p>${esc(d.example)}</p></div>
  <details><summary>提示</summary><p>${esc(d.why.split('。')[0])}。</p></details>
  ${d.src?`<div class="sourceLinks"><small>${matchedTopics.has(d.id)?'分享提過相近題型，規格與測資為自編':'依分享主題延伸的自編題，非原題'}</small>${[...d.src].map(k=>`<div>${ext(sources[k][3],sources[k][0]+' · '+sources[k][2])}<p>${esc(sources[k][4])}</p></div>`).join('')}</div>`:'<small>自主延伸練習，沒有指定公司來源。</small>'}
@@ -88,8 +92,8 @@ function exercise(d){
  ${labBtn('answer',icon('BookOpenText',18)+'查看解法與測試','btn primary')}
  <article id="answer" hidden class="box pad"><div class="stack"><div class="row"><h3>參考解法</h3>${labBtn('file','下載解答','link')}</div>
  <pre><code>${esc(d.code)}</code></pre><p>${esc(d.why)}</p>
- <div class="notice"><b>另一種思路與取捨</b><p>${esc(d.alt)}</p></div><h3>${d.lang==='SV'?'波形與測試建議':'自我測試'}</h3>
- ${d.lang==='SV'?`<p>${esc(d.test)}</p>`:`<pre>${esc(d.test.replaceAll(';',';\n'))}</pre>`}
+ <div class="notice"><b>另一種思路與取捨</b><p>${esc(d.alt)}</p></div>${d.other?`<div class="row"><h3>第二種解法</h3>${labBtn('alternate','下載解法二','link')}</div><pre><code>${esc(d.other)}</code></pre>`:''}<h3>${d.lang==='SV'?'波形與測試建議':'自我測試'}</h3>
+ ${d.lang==='SV'?`<p>${esc(d.test)}</p>`:`<pre>${d.fixture?esc(d.fixture)+'\n\n':''}${esc(d.test.replaceAll(';',';\n'))}</pre>`}
  <small>${d.lang==='SV'?'已通過語法和語意檢查。未執行波形模擬。':'參考解答已通過所列測試。請再想一個可能推翻解法的輸入。'}</small>
  <hr><h3>能不看答案重寫，並解釋邊界嗎？</h3><div class="actions">${labBtn('grade:1','待重寫') }${labBtn('grade:2','已掌握','btn primary')}${sequence.length>1?go('code/'+next,'下一題 →'):go('code','所有題目')}</div><small id="rating">${stages[w?.grade||0]}</small>
  </div></article></div></div>`
@@ -138,7 +142,7 @@ document.addEventListener('click',e=>{
    if(!a.hidden)a.scrollIntoView({block:'start'})
    break}
  case 'grade':saveCode();state.work[lastCode].grade=+val;save();$('#rating').textContent='目前自評 · '+stages[+val];toast('已標記為'+stages[+val]);break
- case 'draft':case 'file':downloadCode(d,act==='file');break
+ case 'draft':case 'file':case 'alternate':downloadCode(d,act==='file',act==='alternate');break
  case 'starter':confirmAction('還原題目骨架？','這會取代本題草稿，其他題目不受影響。',()=>{$('#editor').value=startText(d);saveCode()});break
  case 'time':
    clearInterval(ticker)
@@ -168,6 +172,14 @@ const updates=[
  ['coverage|scoreboard|UVM|覆蓋','覆蓋率高就足以確認功能','要修正','程式碼與功能覆蓋率告訴你哪些情境曾發生。是否正確要靠獨立預測、scoreboard、assertion 和測試結束時的未完成交易檢查。','故意交換兩筆資料，驗證 checker 是否報錯。',refs[3][1],43],
  ['constraint|randomize|隨機|SystemVerilog','DV 準備到 Verilog 語法就夠了','建議補強','2026 年聯發科的公開分享有隨機約束。先定義合法刺激、解釋分布，再測失敗情況與覆蓋缺口。並練習用腳本重現失敗。','刻意讓約束衝突，檢查求解失敗時測試平台的處理。',sources.J[3],46]
 ]
+updates.push(
+ ['ftl|l2p|p2l|映射|mapping','GC 複製結束就能直接改寫 L2P','要修正','複製開始後主機可能已改寫同一邏輯頁。提交時必須在同步保護下重新檢查來源位置與世代，避免舊資料重新變成可見版本。','設計頁號相同但世代已不同的反例。',refs[10][1],69],
+ ['nvme|fua|flush|斷電|掉電','Write 回報成功就一定能撐過斷電','先確認平台','先確認易失性快取、FUA、Flush 的範圍及完成順序。持久化與原子性是不同的保證。','畫出兩次覆寫，中間有 Flush，最後一次未要求持久化。',refs[13][1],74],
+ ['nvme|prp|頁面偏移','PRP2 永遠是第二頁的地址','要修正','傳輸扣除第一頁剩餘空間後，若還需要兩頁以上，PRP2 會指向 PRP List。','4 KiB 的頁面、偏移 3 KiB，比較傳 4 KiB 與 8 KiB。',refs[12][1],75],
+ ['nand|ecc|retry|錯誤注入|fault.injection|error.injection','主機最後讀對就代表 Read Retry 驗證成功','要修正','先確認在哪一層注入、是否真正命中目標，再關聯媒體重試、主機重送與最終資料。','加一組完全沒有擊中注入條件的陰性對照。',refs[16][1],73],
+ ['ssd|waf|垃圾回收|wear.leveling|寫入放大','回收時永遠選有效頁最少的區塊','先確認平台','在同容量、都可回收、只看即時搬移成本的假設下合適。實務可能加入磨耗、延遲和各池最低保留空間。','讓最佳候選正被其他命令占用，檢查回收器是否跳過。',refs[11][1],72],
+ ['static|重入|reentrant','函式裡的 static 會自動隔離每台裝置','要修正','區塊內名稱的可見範圍有限，但同一個函式的多次呼叫共享該物件。若裝置需要個別狀態，交給呼叫者維護並傳入。','交錯呼叫 A、B 兩台裝置，確認其中一台成功不會清掉另一台的連續錯誤。',refs[0][1],64]
+)
 function guidePage(){return title('常見舊解法檢查','以 C11、平台文件與近年公開分享為基準。比對時先確認語言、硬體假設與職務。',go('code','返回手寫題庫','btn secondary'))+
  `<section class="box pad stack"><h2>對照自己的筆記</h2><p>貼上文字或讀入單一 Markdown、CSV、TXT 檔。只在本頁找關鍵字，不會儲存、上傳或自動判定原文對錯。下方列出的是常見說法，並非你的原句。</p>
  <textarea id="oldNotes" aria-label="舊筆記" rows="4" placeholder="例如 volatile、FIFO、sizeof 或 linked list"></textarea>
@@ -199,7 +211,7 @@ function preparePaper(){
  div.innerHTML=sequence.map((id,index)=>{
   const d=drills[id],num=String(id+1).padStart(2,'0')
   const defs=d.lang==='C'?cHeader.split('\n').slice(5).filter(s=>{const t=s.split(' ').at(-1).slice(0,-1);return new RegExp('\\b'+t+'\\b').test(d.code)||(t==='Node'&&d.code.includes('Queue *'))}).join('\n'):''
-  const scaffold=[defs,startText(d).replaceAll(/ \{\n    \/\/ TODO\n\}/g,';').replaceAll(/  \/\/ TODO\nend\w+/g,'').trim()].filter(Boolean).join('\n')
+  const scaffold=[defs,d.broken||startText(d).replaceAll(/ \{\n    \/\/ TODO\n\}/g,';').replaceAll(/  \/\/ TODO\nend\w+/g,'').trim()].filter(Boolean).join('\n')
   return `<article><div class="row"><b>ChipPrep　/　手寫面試練習</b><span>${langTitle[d.lang]}　·　${['','基礎','進階','挑戰'][d.level]}　·　${num}</span></div>
    <h1>${esc(d.name)}</h1><p>${esc(d.prompt)}</p>
    <pre>${esc(scaffold)}</pre>

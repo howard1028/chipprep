@@ -320,6 +320,79 @@ dialog::backdrop{background:#0f1b3c66;backdrop-filter:blur(3px)}
 @media(max-width:370px){.top nav a,.top nav a:last-child:before{font-size:11px}.top nav a:last-child{font-size:0}.path b{font-size:11px}}
 @media(min-width:921px) and (min-height:750px){.problem{position:sticky;top:20px}}
 #paper{display:none}
+/* Special practice tracks */
+.tracks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:25px;padding:6px;gap:4px}
+.trackHome{margin:20px 0 0;padding:10px 12px}
+.track{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:11px;padding:9px 5px;transition:background .2s}
+.track:hover,.track.on{background:var(--soft);color:var(--brand)}
+.trackHome .track{justify-content:flex-start;padding-left:clamp(5px,1.25vw,20px)}
+.track small{display:block;font-size:12px;margin-top:1px}
+.track .tile{width:35px;height:35px;border-radius:10px;flex:none}
+.trackHome .tile{width:40px;height:40px}
+.module{display:grid;grid-template-columns:1fr auto;align-items:center;gap:clamp(24px,6vw,85px);padding:20px 24px}
+.module .bar{height:7px}.module .actions{gap:20px}
+.trackRefs,.labGroups{gap:16px;margin:20px 0}
+.labGroups{margin-top:-6px;gap:6px}.labGroups>.link{margin-left:auto}
+.lessonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lesson{display:flex;flex-direction:column;gap:14px;padding:21px 24px}
+.lesson p{flex:1}.lesson .btn{min-height:35px;font-size:14px;padding:0 15px}
+.lesson .actions:last-child{gap:18px}
+.seq{color:var(--brand);font:700 14px/1.6 Consolas,monospace;letter-spacing:.05em}
+.chapter summary{display:flex;align-items:center;gap:14px;font-size:17px;padding:19px 24px}
+.chapter summary::-webkit-details-marker{display:none}
+.chapter summary small{margin-left:auto;white-space:nowrap}
+.chapter[open] summary svg{transform:rotate(180deg)}
+.chapter[open] summary{color:var(--brand)}
+.chapterBody{padding:0 24px 10px}
+.chapterBody>.row{flex-wrap:wrap}
+.chapterBody>.actions{margin:13px 0 20px}
+.chapterBody .caseQ{border-top:1px solid var(--line);padding:15px 0;flex-wrap:nowrap;gap:20px}
+.caseText{text-align:left;overflow-wrap:anywhere;line-height:1.75}
+.caseText:hover{color:var(--brand)}
+.caseQ .actions{flex:none}
+.device{margin-top:20px}
+.ioFlow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:16px 0}
+.ioFlow .tab{position:relative;background:var(--soft)}
+.ioFlow .tab.current{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.ioFlow .tab:not(:last-child):after{content:"›";position:absolute;right:-11px;color:var(--muted);font-size:19px}
+.voice details{background:var(--soft);border-radius:10px;margin:0}
+.voice details p{padding:0 18px 18px}
+.promptLink{text-align:left}
+.mobileMenu{display:none}
+@media(max-width:790px){
+ .mobileMenu{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+ .mobileMenu select{margin:0;min-width:0;width:0;flex:1}
+ .switchable>aside{display:none}
+}
+.voice .actions .link,.explain .link,.chapterBody .link,.device .link,aside .link,.trackRefs .link{white-space:normal;overflow-wrap:anywhere}
+.session strong{overflow-wrap:anywhere}
+@media(max-width:980px){
+ .trackHome .track{padding-left:2px;justify-content:center}.trackHome small{display:none}
+ .trackHome .tile{height:33px;width:33px}
+ .tracks{padding:6px;gap:0}.track{gap:6px;font-size:14px}
+ .ioFlow .tab{padding:0 5px;font-size:13px}
+}
+@media(max-width:760px){
+ .track{flex-direction:column;padding:7px 0;gap:5px;font-size:12px;letter-spacing:0;text-align:center}
+ .tracks{margin-bottom:20px;padding:4px}.trackHome{margin:14px 0 0}
+ .module,.lessonGrid{grid-template-columns:1fr;gap:14px}
+ .module,.lesson{padding:17px}.module .actions{gap:12px}.module .btn{padding:0 12px;min-height:38px;font-size:14px}
+ .chapter summary{font-size:15px;padding:16px 14px;gap:7px}.chapterBody{padding:0 15px 6px}
+ .caseQ .actions{flex-direction:column;gap:4px}
+ .ioFlow{display:flex;gap:6px;flex-wrap:wrap}.ioFlow .tab{padding:4px 9px;min-height:34px}
+ .ioFlow .tab:after{display:none}.device>.row{flex-wrap:wrap}.device h2{font-size:18px}
+ .trackRefs{gap:12px}.labGroups>.link{margin-left:5px}
+ .session #clock{margin-left:auto}
+}
+@media(max-width:420px){
+ .track,.track b{font-size:11px}.track .tile{height:30px;width:30px}
+ .track .tile svg{width:17px;height:17px}
+ .tracks{margin-left:-5px;margin-right:-5px;padding:3px 0}
+ .module h3{font-size:15px}
+ .chapter summary small{font-size:12px}
+ .voice .btn{font-size:14px;padding:0 11px}
+ .labGroups .tab{padding:0 7px}
+}
 @media print{
  @page{size:A4;margin:15mm 16mm}
  body:has(#paper)>:not(#paper){display:none!important}
